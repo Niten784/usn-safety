@@ -1,0 +1,116 @@
+
+
+name: USN Safety Android APK
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build USN Safety APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+          run_install: false
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: |
+          echo "PNPM_STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PNPM_STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install workspace dependencies
+        run: |
+          pnpm install --frozen-lockfile
+
+      - name: Setup Expo and EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Verify Expo project
+        working-directory: artifacts/usn-safety
+        run: |
+          echo "Checking Expo configuration..."
+          npx expo config --type public
+
+      - name: Build Android APK on EAS
+        working-directory: artifacts/usn-safety
+        run: |
+          eas build \
+            --platform android \
+            --profile preview \
+            --non-interactive \
+            --wait
+
+      - name: Download latest APK
+        working-directory: artifacts/usn-safety
+        run: |
+          mkdir -p dist
+
+          eas build:download \
+            --platform android \
+            --non-interactive
+
+          echo "Downloaded build files:"
+          find . -maxdepth 3 -type f \( -name "*.apk" -o -name "*.aab" \) -print
+
+      - name: Find APK
+        id: find-apk
+        working-directory: artifacts/usn-safety
+        shell: bash
+        run: |
+          APK=$(find . -type f -name "*.apk" | head -n 1)
+
+          if [ -z "$APK" ]; then
+            echo "ERROR: APK was not found."
+            exit 1
+          fi
+
+          echo "APK found: $APK"
+          echo "apk_path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Copy APK to workspace
+        working-directory: artifacts/usn-safety
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "${{ steps.find-apk.outputs.apk_path }}" \
+             "dist/USN-Safety-${{ github.run_number }}.apk"
+
+          ls -lh dist/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: USN-Safety-APK-${{ github.run_number }}
+          path: artifacts/usn-safety/dist/*.apk
+          if-no-files-found: error
+          retention-days: 30
