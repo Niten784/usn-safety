@@ -1,0 +1,47 @@
+Build USN Safety v4.0 "Ultimate Shield" - All 15 Future Features
+
+IMPORTANT: Implement in 3 phases to avoid app crash. Test after each phase. Keep app size <600MB, battery use <6%/day.
+
+=== PHASE 1: CORE LIFE SAVING - WEEK 1 ===
+
+Fall Detection:
+Use expo-sensors accelerometer. Logic: Free-fall >1.5sec + impact spike + no movement 10sec = Start 15sec loud alarm. If not cancelled, trigger SOS with location + "Auto Fall Detected" msg.
+Stealth Mode:
+Setting to change app icon to "Calculator". Secret code: Type 3+2+1+= in fake calculator = Silent SOS. No UI, no sound, just vibration. Send location + 10sec audio to contacts.
+Audio + Photo Proof:
+On SOS trigger: Auto record 30sec mic audio + capture 1 photo from front cam + 1 from back cam silently. Upload to Cloudinary free tier. Send cloud link in SOS SMS.
+Inactivity Alert:
+If no screen unlock + no movement for 24 hours = Send "Please check on me, no activity since 24hr" + last location to emergency contacts. User can set hours.
+=== PHASE 2: SMART DISASTER + GEO - WEEK 2 ===
+5. Heart Rate SOS:
+If connected to smartwatch via Health Connect/Google Fit and HR >140 for 2min + user says "Help" = Trigger SOS.
+
+Safe Zone Alert:
+User sets Home/School/Office radius 100m-1km. On exit or entry, push notification to guardians. Use expo-location geofencing.
+Flood Water Level:
+Integrate Bhubaneswar Municipal Corp API / local drains data. Show card: "Nayapalli Drain: 70% Full - Risk". Push if >85%.
+Power Cut Predict:
+Use NASA VIIRS night-light satellite data via API. If area brightness drops 80% vs yesterday same time = Push "Power cut likely in 15min".
+Tourist Panic Button:
+Big button: Opens camera to click Auto/Cab number plate + Driver photo. Auto saves GPS + sends to all contacts with "I'm in this vehicle now".
+Border Alert:
+Draw Odisha state border. If user exits Odisha = Auto enable "Roaming Mode" = Location ping every 5min to contacts.
+=== PHASE 3: AI + ADVANCED - WEEK 3 ===
+11. Poison Gas Detect:
+Use mic to listen for standard Smoke/CO2 alarm frequencies 3000-4000Hz. If detected >5sec = Ask "Fire/Gas detected. SOS?".
+
+AI Threat Scanner:
+Use on-device ML to scan incoming SMS. If keywords "kidnap, ransom, police case, accident" from unknown number = Show "Potential threat detected. Send SOS?" notification.
+Mood Check-in:
+Daily 9PM push: "Are you safe today?" If user taps "No" 2 days in row = Auto alert contacts "X has not felt safe for 2 days".
+Voice Stress Detect:
+Train tiny ML model. If user says "Help" in panic tone vs normal tone = Skip 15sec countdown, instant SOS for panic tone.
+Community Mesh SOS:
+If internet gone + SOS pressed = Use Bluetooth LE to send SOS to nearby USN apps. They relay msg when they get internet. For jungle/no network.
+=== GLOBAL RULES ===
+
+Tech: React Native + Expo. Use expo-task-manager for all background tasks.
+Battery: All checks max every 15min. Use geofencing instead of GPS polling.
+Offline: Cache last 1hr of all data. SOS works via SMS if no internet.
+Privacy: Add "Beta Feature" toggle for 11-15. All data on-device except SOS.
+UI: New "Shield Center" tab.and Fully professional and with AI

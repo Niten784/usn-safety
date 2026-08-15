@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "USN: 24x7 Safety"
+version = "1.0.0"
+id = "artifacts/usn-safety"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 25556
+
+[services.development]
+run = "pnpm --filter @workspace/usn-safety run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/usn-safety", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/usn-safety", "run", "serve" ]
+
+[services.env]
+PORT = "25556"
+BASE_PATH = "/"

@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "oZLKD-Uds6V-tL69oRdaH"
+uri = "file://artifacts/usn-safety/assets/images/icon.png"
+type = "image"
+title = "generated_image"

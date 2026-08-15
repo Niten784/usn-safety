@@ -1,0 +1,2 @@
+- [expo-sensors web crash](expo-sensors-web.md) — expo-sensors (Barometer, Accelerometer) crash on web at module init time; must use dynamic imports.
+- [USN Safety all-15 features](usn-safety-features.md) — All 15 Shield features complete; ShieldSettings interface in ShieldCenter.tsx, Phase 2/3 state/logic in index.tsx
