@@ -1,5 +1,3 @@
-
-
 name: USN Safety Android APK
 
 on:
@@ -46,8 +44,7 @@ jobs:
             ${{ runner.os }}-pnpm-
 
       - name: Install workspace dependencies
-        run: |
-          pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Setup Expo and EAS
         uses: expo/expo-github-action@v8
@@ -57,54 +54,68 @@ jobs:
 
       - name: Verify Expo project
         working-directory: artifacts/usn-safety
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
         run: |
           echo "Checking Expo configuration..."
           npx expo config --type public
 
       - name: Build Android APK on EAS
+        id: eas-build
         working-directory: artifacts/usn-safety
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+        shell: bash
         run: |
+          set -euo pipefail
+
           eas build \
             --platform android \
             --profile preview \
             --non-interactive \
-            --wait
+            --wait \
+            --json > "$RUNNER_TEMP/eas-build.json"
 
-      - name: Download latest APK
+          node - "$RUNNER_TEMP/eas-build.json" >> "$GITHUB_OUTPUT" <<'NODE'
+          const fs = require("node:fs");
+
+          const payload = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const builds = Array.isArray(payload) ? payload : [payload];
+          const build = builds.find((item) => item && item.id);
+          const buildUrl = build?.artifacts?.buildUrl;
+
+          if (!build?.id || !buildUrl) {
+            console.error("EAS did not return a finished Android APK artifact.");
+            console.error(JSON.stringify(payload, null, 2));
+            process.exit(1);
+          }
+
+          process.stdout.write(`build_id=${build.id}\n`);
+          process.stdout.write(`build_url=${buildUrl}\n`);
+          NODE
+
+          echo "EAS build submitted and finished successfully."
+
+      - name: Download APK artifact
         working-directory: artifacts/usn-safety
-        run: |
-          mkdir -p dist
-
-          eas build:download \
-            --platform android \
-            --non-interactive
-
-          echo "Downloaded build files:"
-          find . -maxdepth 3 -type f \( -name "*.apk" -o -name "*.aab" \) -print
-
-      - name: Find APK
-        id: find-apk
-        working-directory: artifacts/usn-safety
+        env:
+          BUILD_URL: ${{ steps.eas-build.outputs.build_url }}
         shell: bash
         run: |
-          APK=$(find . -type f -name "*.apk" | head -n 1)
-
-          if [ -z "$APK" ]; then
-            echo "ERROR: APK was not found."
-            exit 1
-          fi
-
-          echo "APK found: $APK"
-          echo "apk_path=$APK" >> "$GITHUB_OUTPUT"
-
-      - name: Copy APK to workspace
-        working-directory: artifacts/usn-safety
-        shell: bash
-        run: |
+          set -euo pipefail
           mkdir -p dist
-          cp "${{ steps.find-apk.outputs.apk_path }}" \
-             "dist/USN-Safety-${{ github.run_number }}.apk"
 
+          curl \
+            --fail \
+            --location \
+            --retry 3 \
+            --silent \
+            --show-error \
+            "$BUILD_URL" \
+            --output "dist/USN-Safety-${GITHUB_RUN_NUMBER}.apk"
+
+          test -s "dist/USN-Safety-${GITHUB_RUN_NUMBER}.apk"
+          file "dist/USN-Safety-${GITHUB_RUN_NUMBER}.apk"
           ls -lh dist/
 
       - name: Upload APK artifact
